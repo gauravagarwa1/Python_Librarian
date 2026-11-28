@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard | Campus Library Desk{% endblock %}
+{% block top_heading %}Student dashboard{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">STUDENT WORKSPACE</span><h1>Good day, {{ session.get('full_name').split(' ')[0] }} <span class="wave">✦</span></h1><p>Keep track of your reading list and upcoming due dates.</p></div>
+  <a class="btn btn-primary action-button" href="{{ url_for('books') }}"><i class="bi bi-plus-lg me-2"></i>Browse books</a>
+</div>
+<div class="stats-grid student-stats">
+  <div class="stat-card"><div class="stat-icon icon-blue"><i class="bi bi-book-half"></i></div><div><span>Books held</span><strong>{{ loans|length }} <small>/ 3</small></strong></div><div class="stat-foot">Active loans</div></div>
+  <div class="stat-card"><div class="stat-icon icon-red"><i class="bi bi-exclamation-circle"></i></div><div><span>Overdue books</span><strong>{{ loans|selectattr('overdue')|list|length }}</strong></div><div class="stat-foot">Need your attention</div></div>
+  <div class="stat-card"><div class="stat-icon icon-green"><i class="bi bi-calendar-check"></i></div><div><span>On-time books</span><strong>{{ loans|rejectattr('overdue')|list|length }}</strong></div><div class="stat-foot">Within due date</div></div>
+</div>
+<div class="section-heading" id="my-books"><div><h2>My issued books</h2><p>Your active borrowed books and return options.</p></div><span class="section-count">{{ loans|length }} active</span></div>
+{% if loans %}
+<div class="loan-grid">
+  {% for loan in loans %}
+  <article class="loan-card {% if loan.overdue %}loan-overdue{% endif %}">
+    <div class="loan-card-top"><span class="book-cover large-cover"><i class="bi bi-book"></i></span><span class="status-pill {% if loan.overdue %}status-overdue{% else %}status-available{% endif %}">{% if loan.overdue %}<i class="bi bi-exclamation-circle-fill"></i> Overdue{% else %}<i class="bi bi-check-circle-fill"></i> On track{% endif %}</span></div>
+    <div class="loan-book-id">{{ loan.book_id }}</div>
+    <h3>{{ loan.title }}</h3><p class="loan-author">{{ loan.author }}</p>
+    <div class="loan-dates"><div><span>ISSUED ON</span><strong>{{ loan.issue_date }}</strong></div><div><span>DUE DATE</span><strong class="{% if loan.overdue %}text-danger{% endif %}">{{ loan.due_date }}</strong></div></div>
+    {% if loan.overdue %}<div class="fine-alert"><i class="bi bi-clock-history"></i><div><strong>{{ loan.late_days }} late day(s)</strong><small>Estimated fine today: ₹{{ loan.fine_today }}</small></div></div>{% else %}<div class="fine-safe"><i class="bi bi-info-circle"></i> Return by the due date to avoid a fine.</div>{% endif %}
+    <form method="POST" action="{{ url_for('return_book', loan_id=loan.loan_id) }}" class="return-form" data-due="{{ loan.due_date }}" data-issue="{{ loan.issue_date }}">
+      <label class="form-label">Select actual return date</label>
+      <input type="date" name="return_date" class="form-control return-date" value="{{ today }}" min="{{ loan.issue_date }}" max="{{ today }}" required>
+      <div class="fine-preview">Estimated fine: <strong>₹0</strong></div>
+      <button class="btn btn-return w-100 mt-2" type="submit"><i class="bi bi-arrow-return-left me-2"></i>Confirm book return</button>
+    </form>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty-panel"><div class="empty-icon"><i class="bi bi-journal-bookmark"></i></div><h3>No books currently on loan</h3><p>Visit the catalogue to find and borrow your next book.</p><a href="{{ url_for('books') }}" class="btn btn-primary action-button">Explore books</a></div>
+{% endif %}
+{% if returned_loans %}
+<div class="section-heading"><div><h2>Return history</h2><p>Completed loans and any fines recorded at return.</p></div><span class="section-count">{{ returned_loans|length }} returned</span></div>
+<div class="loan-grid">
+  {% for loan in returned_loans %}
+  <article class="loan-card">
+    <div class="loan-card-top"><span class="book-cover large-cover"><i class="bi bi-book"></i></span><span class="status-pill {% if loan.fine > 0 %}status-overdue{% else %}status-available{% endif %}">{% if loan.fine > 0 %}<i class="bi bi-exclamation-circle-fill"></i> Returned late{% else %}<i class="bi bi-check-circle-fill"></i> Returned{% endif %}</span></div>
+    <div class="loan-book-id">{{ loan.book_id }}</div>
+    <h3>{{ loan.title }}</h3><p class="loan-author">{{ loan.author }}</p>
+    <div class="loan-dates"><div><span>DUE DATE</span><strong>{{ loan.due_date }}</strong></div><div><span>RETURNED ON</span><strong>{{ loan.return_date }}</strong></div></div>
+    {% if loan.fine > 0 %}<div class="fine-alert"><i class="bi bi-clock-history"></i><div><strong>{{ loan.late_days }} late day(s)</strong><small>Fine recorded: ₹{{ loan.fine }}</small></div></div>{% else %}<div class="fine-safe"><i class="bi bi-info-circle"></i> Returned on time · Fine recorded: ₹0</div>{% endif %}
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+<div class="rule-note"><i class="bi bi-lightbulb"></i><div><strong>Library fine policy</strong><span>7-day borrowing period · ₹2 per late day · Maximum ₹50 per book. The return date can be selected up to today.</span></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.querySelectorAll('.return-form').forEach(form => {
+  const input = form.querySelector('.return-date');
+  const output = form.querySelector('.fine-preview strong');
+  const due = new Date(form.dataset.due + 'T00:00:00');
+  function updateFine() {
+    if (!input.value) return;
+    const returned = new Date(input.value + 'T00:00:00');
+    const days = Math.max(0, Math.floor((returned - due) / 86400000));
+    output.textContent = '₹' + Math.min(days * 2, 50) + ' (' + days + ' late day(s))';
+  }
+  input.addEventListener('change', updateFine);
+  updateFine();
+});
+</script>
+{% endblock %}

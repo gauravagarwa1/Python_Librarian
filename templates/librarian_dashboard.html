@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Librarian Dashboard | Campus Library Desk{% endblock %}
+{% block top_heading %}Librarian dashboard{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">LIBRARY ADMINISTRATION</span><h1>Overview dashboard</h1><p>Monitor the collection, student activity and book circulation.</p></div>
+  <a class="btn btn-primary action-button" href="{{ url_for('books') }}"><i class="bi bi-collection me-2"></i>View catalogue</a>
+</div>
+<div class="stats-grid">
+  <div class="stat-card"><div class="stat-icon icon-blue"><i class="bi bi-bookshelf"></i></div><div><span>Book titles</span><strong>{{ total_books }}</strong></div><div class="stat-foot">{{ total_copies }} total copies</div></div>
+  <div class="stat-card"><div class="stat-icon icon-purple"><i class="bi bi-people"></i></div><div><span>Students</span><strong>{{ total_students }}</strong></div><div class="stat-foot">Registered members</div></div>
+  <div class="stat-card"><div class="stat-icon icon-cyan"><i class="bi bi-journal-arrow-up"></i></div><div><span>Issued books</span><strong>{{ total_issued }}</strong></div><div class="stat-foot">{{ available_copies }} copies available</div></div>
+  <div class="stat-card"><div class="stat-icon icon-red"><i class="bi bi-alarm"></i></div><div><span>Overdue</span><strong>{{ overdue_count }}</strong></div><div class="stat-foot">Require follow-up</div></div>
+</div>
+<div class="dashboard-panels">
+  <section class="panel-card circulation-panel">
+    <div class="panel-heading"><div><h2>Circulation snapshot</h2><p>Current active loans by status</p></div><span class="panel-icon"><i class="bi bi-pie-chart"></i></span></div>
+    <div class="chart-wrap"><canvas id="circulationChart" aria-label="On time and overdue books chart"></canvas></div>
+    <div class="chart-legend"><span><i class="legend-dot green"></i> On time <strong>{{ on_time_count }}</strong></span><span><i class="legend-dot red"></i> Overdue <strong>{{ overdue_count }}</strong></span></div>
+  </section>
+  <section class="panel-card policy-panel">
+    <div class="panel-heading"><div><h2>Library rules</h2><p>Automated circulation policy</p></div><span class="panel-icon"><i class="bi bi-shield-check"></i></span></div>
+    <div class="policy-row"><span class="policy-icon"><i class="bi bi-book"></i></span><div><strong>Maximum 3 books</strong><small>Per student at a time</small></div></div>
+    <div class="policy-row"><span class="policy-icon"><i class="bi bi-calendar-week"></i></span><div><strong>7-day loan period</strong><small>Due date calculated automatically</small></div></div>
+    <div class="policy-row"><span class="policy-icon"><i class="bi bi-currency-rupee"></i></span><div><strong>₹2 per late day</strong><small>Maximum fine ₹50 per book</small></div></div>
+    <div class="testing-note"><i class="bi bi-tools"></i><span><strong>Exam testing tip</strong> Use Edit dates in an active loan to set an earlier due date and demonstrate the overdue fine.</span></div>
+  </section>
+</div>
+<div class="section-heading" id="issued-books"><div><h2>Book circulation</h2><p>All books currently issued to students. Edit dates for corrections or practical testing.</p></div><span class="section-count">{{ total_issued }} active loans</span></div>
+<div class="table-card">
+  <div class="table-toolbar"><div class="search-box compact"><i class="bi bi-search"></i><input id="loanSearch" class="form-control" type="search" placeholder="Search student or book..."></div><span class="toolbar-hint"><i class="bi bi-pencil-square"></i> Librarian date controls enabled</span></div>
+  <div class="table-responsive">
+    <table class="table app-table align-middle mb-0" id="loansTable">
+      <thead><tr><th>STUDENT</th><th>BOOK</th><th>ISSUE DATE</th><th>DUE DATE</th><th>STATUS</th><th>DATE MANAGEMENT</th></tr></thead>
+      <tbody>
+      {% for item in issued_books %}
+      <tr class="loan-row">
+        <td><div class="student-cell"><span class="avatar table-avatar">{{ item.student_name[0]|upper }}</span><div><strong>{{ item.student_name }}</strong><small>{{ item.username }}</small></div></div></td>
+        <td><strong>{{ item.title }}</strong><small class="table-sub">{{ item.book_id }}</small></td>
+        <td>{{ item.issue_date }}</td><td>{{ item.due_date }}</td>
+        <td>{% if item.overdue %}<span class="status-pill status-overdue"><i class="bi bi-exclamation-circle-fill"></i> Overdue</span>{% else %}<span class="status-pill status-available"><i class="bi bi-check-circle-fill"></i> On time</span>{% endif %}</td>
+        <td><button class="btn btn-sm btn-edit-date" type="button" data-bs-toggle="modal" data-bs-target="#editDateModal" data-url="{{ url_for('update_loan_dates', loan_id=item.id) }}" data-issue="{{ item.issue_date }}" data-due="{{ item.due_date }}" data-book="{{ item.title }}"><i class="bi bi-pencil"></i> Edit dates</button></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="empty-state">No books are currently issued.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div id="noLoanResults" class="empty-state d-none">No matching issued books found.</div>
+  </div>
+</div>
+
+<div class="modal fade" id="editDateModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered"><div class="modal-content edit-modal">
+    <form method="POST" id="editDateForm">
+      <div class="modal-header"><div><span class="eyebrow">LIBRARIAN CONTROL</span><h5 class="modal-title">Edit loan dates</h5><p class="modal-subtitle" id="modalBookName"></p></div><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div class="alert alert-info small"><i class="bi bi-info-circle me-1"></i> Use this option to correct a record or set an earlier due date for testing overdue fines. Students cannot edit their due dates.</div>
+        <label class="form-label" for="editIssueDate">Issue date</label><input class="form-control mb-3" type="date" name="issue_date" id="editIssueDate" required>
+        <label class="form-label" for="editDueDate">Due date</label><input class="form-control" type="date" name="due_date" id="editDueDate" required>
+      </div>
+      <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" type="submit">Save dates</button></div>
+    </form>
+  </div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const editDateModal = document.getElementById('editDateModal');
+editDateModal?.addEventListener('show.bs.modal', event => {
+  const button = event.relatedTarget;
+  document.getElementById('editDateForm').action = button.dataset.url;
+  document.getElementById('editIssueDate').value = button.dataset.issue;
+  document.getElementById('editDueDate').value = button.dataset.due;
+  document.getElementById('modalBookName').textContent = button.dataset.book;
+});
+document.getElementById('editDateForm')?.addEventListener('submit', event => {
+  const issue = document.getElementById('editIssueDate').value;
+  const due = document.getElementById('editDueDate').value;
+  if (due < issue) { event.preventDefault(); alert('Due date cannot be earlier than issue date.'); }
+});
+document.getElementById('loanSearch')?.addEventListener('input', function () {
+  const q = this.value.toLowerCase(); let visible = 0;
+  document.querySelectorAll('.loan-row').forEach(row => {
+    const show = row.innerText.toLowerCase().includes(q);
+    row.style.display = show ? '' : 'none'; if (show) visible++;
+  });
+  document.getElementById('noLoanResults').classList.toggle('d-none', visible !== 0);
+});
+const chartCanvas = document.getElementById('circulationChart');
+if (chartCanvas && window.Chart) {
+  new Chart(chartCanvas, {
+    type: 'doughnut',
+    data: { labels: ['On time', 'Overdue'], datasets: [{ data: [{{ on_time_count }}, {{ overdue_count }}], backgroundColor: ['#16a36a', '#ef6262'], borderWidth: 0, hoverOffset: 7 }] },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false } } }
+  });
+}
+</script>
+{% endblock %}

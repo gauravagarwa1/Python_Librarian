@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Login | Campus Library Desk{% endblock %}
+{% block content %}
+<div class="login-layout">
+  <section class="login-intro">
+    <div class="login-logo"><i class="bi bi-book-half"></i> Campus Library Desk</div>
+    <div class="intro-copy">
+      <span class="eyebrow light">YOUR CAMPUS. YOUR KNOWLEDGE.</span>
+      <h1>A smarter way<br>to manage your library.</h1>
+      <p>Borrow books, track due dates and manage library circulation from one simple digital workspace.</p>
+      <div class="intro-points"><span><i class="bi bi-check-circle-fill"></i> Easy book discovery</span><span><i class="bi bi-check-circle-fill"></i> Automated due dates</span><span><i class="bi bi-check-circle-fill"></i> Transparent fine calculation</span></div>
+    </div>
+    <div class="intro-footer">A digital library experience for everyone.</div>
+  </section>
+  <section class="login-form-side">
+    <div class="login-form-card">
+      <div class="login-symbol"><i class="bi bi-person-lock"></i></div>
+      <span class="eyebrow">WELCOME BACK</span>
+      <h2>Sign in to continue</h2>
+      <p class="muted">Enter your library account details below.</p>
+      <form method="POST" action="{{ url_for('login') }}">
+        <label class="form-label" for="username">Username</label>
+        <div class="input-icon"><i class="bi bi-person"></i><input class="form-control" id="username" name="username" placeholder="Enter your username" required autocomplete="username"></div>
+        <label class="form-label mt-3" for="password">Password</label>
+        <div class="input-icon"><i class="bi bi-lock"></i><input class="form-control" type="password" id="password" name="password" placeholder="Enter your password" required autocomplete="current-password"></div>
+        <button class="btn btn-primary w-100 login-button mt-4" type="submit">Sign in <i class="bi bi-arrow-right ms-2"></i></button>
+      </form>
+      <div class="demo-credentials"><strong><i class="bi bi-info-circle me-1"></i> Demo access</strong><div>Student: <code>student1</code> / <code>student123</code></div><div>Librarian: <code>librarian</code> / <code>admin123</code></div></div>
+      <small class="login-note"><i class="bi bi-shield-check me-1"></i> Protected access · 3 failed attempts trigger a temporary lock</small>
+    </div>
+  </section>
+</div>
+{% endblock %}

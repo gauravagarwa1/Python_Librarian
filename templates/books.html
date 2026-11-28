@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Book Catalogue | Campus Library Desk{% endblock %}
+{% block top_heading %}Book catalogue{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div><span class="eyebrow">DISCOVER YOUR NEXT READ</span><h1>Book catalogue</h1><p>Explore the library collection and check live availability.</p></div>
+  <div class="heading-chip"><i class="bi bi-bookshelf"></i> {{ books|length }} titles</div>
+</div>
+<div class="toolbar-card">
+  <div class="search-box"><i class="bi bi-search"></i><input id="bookSearch" type="search" class="form-control" placeholder="Search by title, author or book ID..."></div>
+  <span class="toolbar-hint"><i class="bi bi-info-circle"></i> Students can hold up to 3 books</span>
+</div>
+<div class="table-card">
+  <div class="table-responsive">
+    <table class="table app-table align-middle mb-0" id="booksTable">
+      <thead><tr><th>BOOK ID</th><th>BOOK DETAILS</th><th>AUTHOR</th><th>AVAILABILITY</th><th class="text-end">ACTION</th></tr></thead>
+      <tbody>
+      {% for book in books %}
+      <tr class="book-row">
+        <td><span class="book-id">{{ book.book_id }}</span></td>
+        <td><div class="book-title-cell"><span class="book-cover"><i class="bi bi-book"></i></span><strong>{{ book.title }}</strong></div></td>
+        <td>{{ book.author }}</td>
+        <td>{% if book.available_copies > 0 %}<span class="status-pill status-available"><i class="bi bi-check-circle-fill"></i> {{ book.available_copies }} available</span>{% else %}<span class="status-pill status-unavailable"><i class="bi bi-x-circle-fill"></i> Not available</span>{% endif %}</td>
+        <td class="text-end">
+          {% if session.get('role') == 'student' %}
+          <form method="POST" action="{{ url_for('issue_book', book_id=book.id) }}"><button class="btn btn-sm btn-issue" {% if book.available_copies == 0 %}disabled{% endif %}>Issue book <i class="bi bi-arrow-up-right"></i></button></form>
+          {% else %}<span class="text-muted small">Inventory view</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="empty-state">No books have been added yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+    <div id="noBookResults" class="empty-state d-none">No matching books found.</div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('bookSearch')?.addEventListener('input', function () {
+  const query = this.value.toLowerCase();
+  let visible = 0;
+  document.querySelectorAll('.book-row').forEach(row => {
+    const match = row.innerText.toLowerCase().includes(query);
+    row.style.display = match ? '' : 'none';
+    if (match) visible++;
+  });
+  document.getElementById('noBookResults').classList.toggle('d-none', visible !== 0);
+});
+</script>
+{% endblock %}
