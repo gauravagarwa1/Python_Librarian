@@ -1,46 +1,136 @@
-# Campus Library Desk — upgraded version
+# Campus Library Desk
 
-## Stack
-Python Flask, SQLite, HTML, CSS, Bootstrap 5, Bootstrap Icons, JavaScript and Chart.js.
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask)
+![SQLite](https://img.shields.io/badge/Database-SQLite-003B57?logo=sqlite&logoColor=white)
+![Bootstrap](https://img.shields.io/badge/UI-Bootstrap%205-7952B3?logo=bootstrap&logoColor=white)
 
-## Run on Windows
-```bash
-python -m venv venv
-venv\Scripts\activate
-pip install -r requirements.txt
-python app.py
-```
-Open http://127.0.0.1:5000
-
-## Demo accounts
-- Student: `student1` / `student123`
-- Student: `student2` / `student123`
-- Librarian: `librarian` / `admin123`
+Campus Library Desk is a Flask-based college library application with separate student and librarian workflows. Students can browse the catalogue, issue and return books, and view their active loans and fines. Librarians can monitor circulation and correct loan dates for administrative/testing purposes.
 
 ## Features
-- Role-based student and librarian login with Flask sessions.
-- Three failed password attempts trigger a five-minute lock.
-- Responsive sidebar, dashboard cards and interactive catalogue search.
-- Student dashboard with active loans, overdue status and return-date selector.
-- Student dashboard retains completed loan history and displays the saved fine after return.
-- Fine preview updates when the student changes the return date.
-- Fine is Rs. 2 per overdue day, capped at Rs. 50 per book.
-- Librarian dashboard with live counts and a circulation doughnut chart.
-- Librarian can edit issue and due dates for corrections and overdue-fine demonstration.
-- Students cannot edit issue or due dates; issue due date is automatically seven days after issue.
-- Maximum three active books per student; no duplicate active issue; available copies are updated.
 
-## How to demonstrate late fine
-1. Login as `student1` and issue a book.
-2. Logout and login as `librarian`.
-3. In Book circulation, click **Edit dates** for that active loan.
-4. Set the issue date to a date in the past and set the due date to a date before today.
-5. Save the dates and log out.
-6. Login again as `student1`. The book should show **Overdue**.
-7. Select today's date as the return date. The fine preview shows the amount.
-8. Confirm return. The final fine is saved in the database.
+### Student workspace
+- Login-protected student dashboard.
+- Searchable book catalogue with available-copy counts.
+- Maximum of **three active books** per student.
+- No duplicate active issue of the same book by the same student.
+- Due date is assigned automatically as **seven days after issue**.
+- Active loans show overdue status and a fine preview.
+- Returned loans remain visible in the student's history with the final saved fine.
 
-The date editor is a librarian-only administrative/testing control. In normal use, students cannot change the automatically assigned due date.
+### Librarian workspace
+- Separate librarian dashboard with circulation metrics.
+- Overview of total books, copies, available copies, students, active issues, and overdue loans.
+- Circulation chart using Chart.js.
+- Librarian-only issue-date and due-date correction control for demonstrations and administrative corrections.
 
-## Reset demo database
-Stop the server, delete `library.db`, then run `python app.py` again. The demo database will be recreated.
+### Fine and circulation rules
+
+| Rule | Behaviour |
+| --- | --- |
+| Active-book limit | 3 books per student |
+| Standard loan period | 7 days |
+| Late fine | ₹2 per overdue day |
+| Fine cap | ₹50 per book |
+| Failed login attempts | 3 incorrect attempts |
+| Temporary lock | 5 minutes after the third failed attempt |
+
+Fine calculation:
+
+`fine = min(overdue_days × ₹2, ₹50)`
+
+The student return flow rejects dates before the issue date and dates in the future. The application recalculates the fine from the selected valid return date and stores the fine when the book is returned.
+
+## Technology
+
+| Layer | Technology |
+| --- | --- |
+| Backend | Python, Flask |
+| Database | SQLite |
+| Frontend | HTML templates, CSS, JavaScript, Bootstrap 5 |
+| Charts | Chart.js |
+| Authentication | Flask sessions, Werkzeug password hashes |
+
+## Application flow
+
+```mermaid
+flowchart TD
+    A[Login page] --> B{Role}
+    B -->|Student| C[Student dashboard]
+    B -->|Librarian| D[Librarian dashboard]
+    C --> E[Catalogue and issue/return]
+    D --> F[Circulation and loan-date management]
+    E --> G[(SQLite: users, books, loans)]
+    F --> G
+```
+
+## Run locally
+
+**Requirements:** Python 3.10+ and pip.
+
+### Windows PowerShell
+
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python app.py
+```
+
+### macOS / Linux
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python app.py
+```
+
+Open **http://127.0.0.1:5000**. The application initializes the SQLite database and inserts the demo users and starter book catalogue when they are missing.
+
+## Demo accounts
+
+The database initialization code seeds the following local demonstration accounts:
+
+| Role | Username | Password |
+| --- | --- | --- |
+| Student | `student1` | `student123` |
+| Student | `student2` | `student123` |
+| Librarian | `librarian` | `admin123` |
+
+These are public demo credentials, not private accounts. Use them only on a local copy of this project. Do not reuse these passwords on any other service.
+
+## Project structure
+
+```text
+.
+├── app.py                         # Flask routes, role checks, issuing, returns, and fines
+├── database.py                    # SQLite schema and starter records
+├── requirements.txt
+├── library.db                     # Local SQLite database file
+├── static/
+│   ├── app.js                     # Browser interactions and chart setup
+│   └── style.css                  # Application styling
+└── templates/
+    ├── base.html
+    ├── books.html
+    ├── librarian_dashboard.html
+    ├── login.html
+    └── student_dashboard.html
+```
+
+## Screenshots and demo
+
+No screenshot assets or verified public demo URL are currently committed in this repository. Add genuine captures of the login page, book catalogue, student dashboard, and librarian dashboard under `docs/screenshots/` when available.
+
+## Important security note
+
+This code is an educational project. Before any deployment beyond a local demonstration:
+- Replace the development `SECRET_KEY` in `app.py` with a strong environment-provided secret.
+- Turn off Flask debug mode and use a production WSGI server.
+- Replace or remove the publicly known demo credentials.
+- Review session, CSRF, and access-control behaviour for the intended deployment.
+
+## Repository
+
+[Browse Campus Library Desk source code](https://github.com/gauravagarwa1/Python_Librarian)
