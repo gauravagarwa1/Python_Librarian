@@ -86,7 +86,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Open **http://127.0.0.1:5000**. The application initializes the SQLite database and inserts the demo users and starter book catalogue when they are missing.
+Open **http://127.0.0.1:5000**. The application initializes the SQLite database and inserts the demo users and starter book catalogue when they are missing. The generated `library.db` file is local runtime data and is intentionally excluded from version control.
 
 ## Demo accounts
 
@@ -107,7 +107,6 @@ These are public demo credentials, not private accounts. Use them only on a loca
 ├── app.py                         # Flask routes, role checks, issuing, returns, and fines
 ├── database.py                    # SQLite schema and starter records
 ├── requirements.txt
-├── library.db                     # Local SQLite database file
 ├── static/
 │   ├── app.js                     # Browser interactions and chart setup
 │   └── style.css                  # Application styling
