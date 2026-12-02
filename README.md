@@ -118,9 +118,25 @@ These are public demo credentials, not private accounts. Use them only on a loca
     └── student_dashboard.html
 ```
 
-## Screenshots and demo
+## Browser screenshots
 
-No screenshot assets or verified public demo URL are currently committed in this repository. Add genuine captures of the login page, book catalogue, student dashboard, and librarian dashboard under `docs/screenshots/` when available.
+These screenshots were captured from the Flask app running in a temporary CI environment using the repository's actual templates. The student dashboard capture uses a demo account and a sample book issue created in that temporary database.
+
+**Login**
+
+![Campus Library Desk login](docs/screenshots/01-library-login.png)
+
+**Book catalogue**
+
+![Campus Library Desk book catalogue](docs/screenshots/02-book-catalogue.png)
+
+**Student dashboard**
+
+![Campus Library Desk student dashboard](docs/screenshots/03-student-dashboard.png)
+
+**Librarian dashboard**
+
+![Campus Library Desk librarian dashboard](docs/screenshots/04-librarian-dashboard.png)
 
 ## Important security note
 
