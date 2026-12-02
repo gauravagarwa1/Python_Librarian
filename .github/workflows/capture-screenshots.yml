@@ -1,0 +1,76 @@
+name: Capture project screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "app.py"
+      - "database.py"
+      - "templates/**"
+      - "static/**"
+      - ".github/workflows/capture-screenshots.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install project and browser dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Run Campus Library Desk and capture real pages
+        run: |
+          mkdir -p docs/screenshots
+          nohup python app.py > /tmp/library.log 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:5000/login >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5000/login >/dev/null
+          python - <<'PY'
+          from pathlib import Path
+          from playwright.sync_api import sync_playwright
+
+          out = Path("docs/screenshots")
+          out.mkdir(parents=True, exist_ok=True)
+          with sync_playwright() as p:
+              browser = p.chromium.launch()
+              page = browser.new_page(viewport={"width": 1440, "height": 1000}, device_scale_factor=1)
+              page.goto("http://127.0.0.1:5000/login", wait_until="networkidle")
+              page.screenshot(path=str(out / "01-login.png"), full_page=True)
+              page.locator("#username").fill("student1")
+              page.locator("#password").fill("student123")
+              page.get_by_role("button", name="Sign in").click()
+              page.wait_for_url("**/student")
+              page.screenshot(path=str(out / "02-student-dashboard.png"), full_page=True)
+              page.goto("http://127.0.0.1:5000/books", wait_until="networkidle")
+              page.screenshot(path=str(out / "03-book-catalogue.png"), full_page=True)
+              page.goto("http://127.0.0.1:5000/logout")
+              page.goto("http://127.0.0.1:5000/login")
+              page.locator("#username").fill("librarian")
+              page.locator("#password").fill("admin123")
+              page.get_by_role("button", name="Sign in").click()
+              page.wait_for_url("**/librarian")
+              page.screenshot(path=str(out / "04-librarian-dashboard.png"), full_page=True)
+              browser.close()
+          print("Captured", len(list(out.glob("*.png"))), "project screenshots")
+          PY
+      - name: Commit screenshots
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m "docs: add application screenshots"
+            git push
+          fi
